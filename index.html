@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Düğün Mekanı Seçici — Karşılaştırma ve Puanlama Aracı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: { ivory: '#FAF7F2', forest: '#243E32', sage: '#4F6F5E', gold: '#B68D40' }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #FAF7F2; color: #1F2937; }
+    input[type="range"] { accent-color: #243E32; }
+    .tab-active { background-color: #243E32; color: #FFFFFF; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-forest text-white flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">Düğün Mekanı Seçici</h1>
+            <p class="text-xs sm:text-sm text-stone-500">Aday mekanları bütçe, kapasite ve önceliklerinize göre puanlayıp karşılaştırın.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-add-venue" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-forest text-white text-sm font-medium hover:bg-stone-800 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i><span>Yeni Mekan Ekle</span>
+          </button>
+          <button id="btn-export" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 text-sm font-medium hover:bg-stone-50 transition">
+            <i data-lucide="download" class="w-4 h-4"></i><span class="hidden sm:inline">Dışa Aktar</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 text-sm font-medium hover:bg-stone-50 transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i><span class="hidden sm:inline">İçe Aktar</span>
+            <input id="input-import" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button id="btn-reset-demo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-stone-300 bg-white text-stone-600 text-sm font-medium hover:bg-stone-50 transition" title="Örnek verilere dön">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-100">
+        <nav class="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl">
+          <button type="button" data-tab="venues" class="tab-btn tab-active px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Mekanlar &amp; Sıralama</button>
+          <button type="button" data-tab="compare" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-stone-600 hover:text-stone-900 transition">Karşılaştırma (<span id="compare-count">0</span>)</button>
+          <button type="button" data-tab="checklist" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-stone-600 hover:text-stone-900 transition">Gezi Kontrol Listesi</button>
+        </nav>
+        <div id="winner-banner" class="hidden items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-medium">
+          <i data-lucide="award" class="w-4 h-4 text-gold"></i>
+          <span>Seçilen Mekan: <strong id="winner-name"></strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm">
+        <div class="text-xs font-medium text-stone-500">Aday Mekan</div>
+        <div id="kpi-total-venues" class="text-2xl font-bold text-stone-900 mt-1">0</div>
+        <div id="kpi-shortlisted" class="text-xs text-sage mt-1">0 kısa listede</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm">
+        <div class="text-xs font-medium text-stone-500">Davetli Sayısı</div>
+        <div id="kpi-guests" class="text-2xl font-bold text-stone-900 mt-1">200 kişi</div>
+        <div class="text-xs text-stone-500 mt-1">Maliyet hesabına esas</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm">
+        <div class="text-xs font-medium text-stone-500">Hedef Bütçe</div>
+        <div id="kpi-budget" class="text-2xl font-bold text-stone-900 mt-1">450.000 ₺</div>
+        <div id="kpi-budget-fit" class="text-xs text-stone-500 mt-1">0 mekan bütçe içi</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm">
+        <div class="text-xs font-medium text-stone-500">En Yüksek Uyum</div>
+        <div id="kpi-top-venue" class="text-lg sm:text-xl font-bold text-forest mt-1 truncate">—</div>
+        <div id="kpi-top-score" class="text-xs text-gold font-semibold mt-1">Puan: —</div>
+      </div>
+    </section>
+    <div id="view-venues" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <aside class="lg:col-span-4 space-y-5">
+        <div class="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-sm space-y-4">
+          <h2 class="text-base font-semibold text-stone-900 flex items-center gap-2"><i data-lucide="sliders-horizontal" class="w-4 h-4 text-forest"></i>Düğün Planı Parametreleri</h2>
+          <div>
+            <div class="flex justify-between text-sm mb-1"><label for="input-guests" class="font-medium text-stone-700">Davetli Sayısı</label><span id="label-guests" class="font-semibold text-forest">200 kişi</span></div>
+            <input id="input-guests" type="range" min="40" max="600" step="10" value="200" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-sm mb-1"><label for="input-budget" class="font-medium text-stone-700">Hedef Toplam Bütçe (₺)</label><span id="label-budget" class="font-semibold text-forest">450.000 ₺</span></div>
+            <input id="input-budget" type="range" min="150000" max="1500000" step="25000" value="450000" class="w-full" />
+          </div>
+          <div class="space-y-3 pt-2 border-t border-stone-100">
+            <div>
+              <label for="filter-type" class="block text-xs font-medium text-stone-600 mb-1">Mekan Konsepti</label>
+              <select id="filter-type" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">
+                <option value="all">Tüm Konseptler</option>
+                <option value="Kır Düğünü">Kır Düğünü</option>
+                <option value="Deniz Kenarı">Deniz Kenarı / Teras</option>
+                <option value="Balo Salonu">Tarihi Konak / Balo Salonu</option>
+                <option value="Butik / Restoran">Butik / Restoran</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-search" class="block text-xs font-medium text-stone-600 mb-1">Mekan veya Semt Ara</label>
+              <input id="filter-search" type="text" placeholder="Örn: Sapanca, Boğaz, Bahçe..." class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div class="flex flex-col gap-2 pt-1">
+            <label class="inline-flex items-center gap-2 text-sm text-stone-700 cursor-pointer"><input id="filter-budget-only" type="checkbox" class="rounded border-stone-300" /><span>Sadece bütçeye ve kapasiteye uyanlar</span></label>
+            <label class="inline-flex items-center gap-2 text-sm text-stone-700 cursor-pointer"><input id="filter-shortlist-only" type="checkbox" class="rounded border-stone-300" /><span>Sadece kısa listedekiler</span></label>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-sm space-y-3">
+          <div><h2 class="text-base font-semibold text-stone-900 flex items-center gap-2"><i data-lucide="scale" class="w-4 h-4 text-gold"></i>Öncelik Ağırlıkları (1–5)</h2><p class="text-xs text-stone-500 mt-0.5">Kriter ağırlıklarını değiştirdiğinizde sıralama anında güncellenir.</p></div>
+          <div id="weights-container" class="space-y-3 pt-1"></div>
+        </div>
+      </aside>
+      <section class="lg:col-span-8 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm text-stone-600"><span id="results-count" class="font-semibold text-stone-900">0</span> mekan listeleniyor</div>
+          <div class="flex items-center gap-2">
+            <label for="sort-by" class="text-xs text-stone-500">Sırala:</label>
+            <select id="sort-by" class="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium">
+              <option value="score">Uyum Puanı (Yüksekten Düşüğe)</option>
+              <option value="cost-asc">Toplam Maliyet (Artan)</option>
+              <option value="cost-desc">Toplam Maliyet (Azalan)</option>
+              <option value="capacity">Maksimum Kapasite</option>
+            </select>
+          </div>
+        </div>
+        <div id="venues-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+    </div>
+    <div id="view-compare" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div><h2 class="text-lg font-semibold text-stone-900">Mekan Karşılaştırma</h2><p class="text-xs sm:text-sm text-stone-500">En fazla 3 mekanı yan yana karşılaştırabilirsiniz.</p></div>
+          <button id="btn-clear-compare" type="button" class="px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-medium text-stone-600 hover:bg-stone-50">Seçimi Sıfırla</button>
+        </div>
+        <div id="compare-empty" class="hidden py-10 text-center text-stone-500 text-sm">Karşılaştırmak için en az 2 mekan ekleyin.</div>
+        <div id="compare-charts-wrapper" class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="border border-stone-200 rounded-xl p-4 bg-stone-50/50"><h3 class="text-sm font-semibold text-stone-800 mb-3">Kriter Puanları (1–10)</h3><div class="relative h-72"><canvas id="radar-chart"></canvas></div></div>
+          <div class="border border-stone-200 rounded-xl p-4 bg-stone-50/50"><h3 class="text-sm font-semibold text-stone-800 mb-3">Tahmini Maliyet Dağılımı (<span id="chart-guests-label">200</span> kişi)</h3><div class="relative h-72"><canvas id="cost-chart"></canvas></div></div>
+        </div>
+        <div class="overflow-x-auto"><table id="compare-table" class="w-full text-sm text-left border-collapse"></table></div>
+      </div>
+    </div>
+    <div id="view-checklist" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+          <div><h2 class="text-lg font-semibold text-stone-900">Mekan Gezisi Kontrol Listesi</h2><p class="text-xs sm:text-sm text-stone-500">Mekan görüşmelerinde sorulacak kritik sorular.</p></div>
+          <div class="text-right"><div id="checklist-progress-text" class="text-sm font-semibold text-forest">0 / 0 tamamlandı</div><div class="w-36 h-2 bg-stone-200 rounded-full overflow-hidden mt-1"><div id="checklist-progress-bar" class="h-full bg-forest transition-all duration-300" style="width: 0%"></div></div></div>
+        </div>
+        <form id="form-add-checklist" class="flex flex-col sm:flex-row gap-2 mb-5">
+          <input id="input-checklist-item" type="text" required placeholder="Yeni soru veya kontrol maddesi ekle..." class="flex-1 rounded-lg border border-stone-300 px-3.5 py-2 text-sm" />
+          <select id="input-checklist-cat" class="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">
+            <option value="Sözleşme & Fiyat">Sözleşme &amp; Fiyat</option><option value="Teknik & B Planı">Teknik &amp; B Planı</option><option value="Yeme & İçme">Yeme &amp; İçme</option><option value="Misafir Deneyimi">Misafir Deneyimi</option>
+          </select>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-forest text-white text-sm font-medium">Ekle</button>
+        </form>
+        <div id="checklist-items" class="space-y-2"></div>
+      </div>
+    </div>
+  </main>
+  <div id="modal-venue" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-stone-200">
+        <h3 id="modal-venue-title" class="text-lg font-bold text-stone-900">Yeni Mekan Ekle</h3>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-venue" class="space-y-4 mt-4">
+        <input id="field-id" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Mekan Adı *</label><input id="field-name" type="text" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">İlçe / Semt *</label><input id="field-location" type="text" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Konsept</label><select id="field-type" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"><option value="Kır Düğünü">Kır Düğünü</option><option value="Deniz Kenarı">Deniz Kenarı</option><option value="Balo Salonu">Balo Salonu</option><option value="Butik / Restoran">Butik / Restoran</option></select></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Yağmur B Planı</label><select id="field-rain" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"><option value="Kapalı Salon Mevcut">Kapalı Salon Mevcut</option><option value="Çadır / Tente Opsiyonu">Çadır / Tente Opsiyonu</option><option value="Sadece Açık Alan">Sadece Açık Alan</option></select></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Min. Kapasite</label><input id="field-cap-min" type="number" min="10" max="2000" required value="80" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Maks. Kapasite</label><input id="field-cap-max" type="number" min="20" max="3000" required value="350" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Kişi Başı Menü (₺)</label><input id="field-per-person" type="number" min="0" step="50" required value="1600" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Sabit Kira (₺)</label><input id="field-fixed-fee" type="number" min="0" step="1000" required value="50000" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Ekstralar (₺)</label><input id="field-extras" type="number" min="0" step="1000" required value="40000" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-stone-700 mb-1">Müzik Bitiş Saati</label><input id="field-curfew" type="text" required value="00:00" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+        </div>
+        <div class="pt-2 border-t border-stone-200"><div class="text-xs font-semibold text-stone-800 mb-2">Kriter Puanları (1–10)</div><div id="modal-scores-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div></div>
+        <div><label class="block text-xs font-medium text-stone-700 mb-1">Görüşme Notları</label><textarea id="field-notes" rows="2" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"></textarea></div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-stone-200">
+          <button id="btn-cancel-modal" type="button" class="px-4 py-2 rounded-lg border border-stone-300 text-sm font-medium text-stone-700">İptal</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-forest text-white text-sm font-medium">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-stone-900" id="confirm-title">Emin misiniz?</h3>
+      <p class="text-sm text-stone-600" id="confirm-message"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-3.5 py-1.5 rounded-lg border border-stone-300 text-sm font-medium text-stone-700">Vazgeç</button>
+        <button id="btn-confirm-ok" type="button" class="px-3.5 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium">Onayla</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const STORAGE_KEY = 'dugun_mekani_secici_v1';
+    const CRITERIA = [
+      { key: 'atmosphere', label: 'Atmosfer & Estetik' },
+      { key: 'catering', label: 'Catering & Menü' },
+      { key: 'location', label: 'Konum & Ulaşım' },
+      { key: 'rainPlan', label: 'Yağmur / B Planı' },
+      { key: 'soundFlex', label: 'Ses & Saat Esnekliği' },
+      { key: 'service', label: 'Hizmet & Organizasyon' }
+    ];
+    const TYPE_BANNERS = {
+      'Kır Düğünü': { grad: 'from-emerald-800 via-emerald-700 to-amber-600', icon: 'trees' },
+      'Deniz Kenarı': { grad: 'from-sky-800 via-cyan-700 to-teal-500', icon: 'waves' },
+      'Balo Salonu': { grad: 'from-stone-800 via-amber-800 to-amber-600', icon: 'crown' },
+      'Butik / Restoran': { grad: 'from-rose-900 via-stone-800 to-amber-700', icon: 'utensils' }
+    };
+    const DEFAULT_CHECKLIST = [
+      { id: 'c1', cat: 'Sözleşme & Fiyat', text: 'Belirtilen fiyatlara %20 KDV ve servis ücreti dahil mi?', done: false },
+      { id: 'c2', cat: 'Sözleşme & Fiyat', text: 'Kapora oranı nedir ve tarih değişikliği/iptal koşulları nasıl?', done: false },
+      { id: 'c3', cat: 'Teknik & B Planı', text: 'Yağmur veya rüzgar durumunda kapalı alan kapasitesi tüm davetlileri karşılıyor mu?', done: false },
+      { id: 'c4', cat: 'Teknik & B Planı', text: 'Elektrik kesintisi için tam kapasite jeneratör mevcut mu?', done: false },
+      { id: 'c5', cat: 'Yeme & İçme', text: 'Düğün öncesi menü tadımı fiyata dahil mi, kaç kişi katılabiliyor?', done: false },
+      { id: 'c6', cat: 'Misafir Deneyimi', text: 'Müzik ve ses yayını en geç saat kaça kadar izinli?', done: false },
+      { id: 'c7', cat: 'Misafir Deneyimi', text: 'Otopark kapasitesi ve vale hizmeti nasıl sağlanıyor?', done: false }
+    ];
+    const DEFAULT_STATE = {
+      guests: 200, budget: 450000, activeTab: 'venues', filterType: 'all', filterSearch: '', filterBudgetOnly: false, filterShortlistOnly: false, sortBy: 'score',
+      weights: { budget: 5, atmosphere: 4, catering: 4, location: 3, rainPlan: 4, soundFlex: 3, service: 4 },
+      compareIds: ['v1', 'v2', 'v3'], winnerId: null,
+      venues: [
+        { id: 'v1', name: 'Zeytinlik Kır Bahçesi (Örnek)', location: 'Sapanca / Kırkpınar', type: 'Kır Düğünü', capMin: 100, capMax: 400, perPerson: 1550, fixedFee: 55000, extras: 45000, rainPlan: 'Çadır / Tente Opsiyonu', curfew: '00:00', shortlisted: true, notes: 'Doğal ağaç dokusu harika; çadır kurulumu için ekstra süre isteniyor.', scores: { atmosphere: 9, catering: 8, location: 8, rainPlan: 6, soundFlex: 7, service: 8 } },
+        { id: 'v2', name: 'Mavi Kıyı Teras (Örnek)', location: 'Körfez / Sahil', type: 'Deniz Kenarı', capMin: 80, capMax: 280, perPerson: 1850, fixedFee: 65000, extras: 35000, rainPlan: 'Kapalı Salon Mevcut', curfew: '01:00', shortlisted: true, notes: 'Gün batımı manzarası ve iskele fotoğraf alanı güçlü, vale dahil.', scores: { atmosphere: 10, catering: 9, location: 7, rainPlan: 9, soundFlex: 8, service: 9 } },
+        { id: 'v3', name: 'Grand Konak Balo Salonu (Örnek)', location: 'İzmit Merkez', type: 'Balo Salonu', capMin: 120, capMax: 550, perPerson: 1400, fixedFee: 45000, extras: 30000, rainPlan: 'Kapalı Salon Mevcut', curfew: '02:00', shortlisted: false, notes: 'Hava koşulundan tamamen bağımsız, ulaşımı kolay ve geç saate kadar müzik izinli.', scores: { atmosphere: 8, catering: 8, location: 10, rainPlan: 10, soundFlex: 10, service: 8 } }
+      ],
+      checklist: DEFAULT_CHECKLIST
+    };
+    let state = loadState(), radarChartInstance = null, costChartInstance = null, pendingConfirmAction = null;
+    function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) { const p = JSON.parse(r); if (p && Array.isArray(p.venues)) return { ...DEFAULT_STATE, ...p }; } } catch (e) {} return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function formatTL(num) { return new Intl.NumberFormat('tr-TR').format(Math.round(num)) + ' ₺'; }
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container'), el = document.createElement('div');
+      el.className = `${type === 'success' ? 'bg-forest' : type === 'error' ? 'bg-red-600' : 'bg-stone-900'} text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium`;
+      el.textContent = msg; c.appendChild(el); setTimeout(() => el.remove(), 2800);
+    }
+    function calcVenueMetrics(v) {
+      const totalCost = v.perPerson * state.guests + v.fixedFee + v.extras;
+      const ratio = state.budget > 0 ? totalCost / state.budget : 1;
+      let bScore = 10, bStatus = { label: 'Bütçe İçi', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      if (ratio > 1.12) { bScore = Math.max(1, 10 - (ratio - 1) * 18); bStatus = { label: 'Bütçe Üstü', cls: 'bg-red-50 text-red-700 border-red-200' }; }
+      else if (ratio > 1.0) { bScore = 7; bStatus = { label: 'Sınırda', cls: 'bg-amber-50 text-amber-800 border-amber-200' }; }
+      const capFits = state.guests >= v.capMin && state.guests <= v.capMax;
+      let wSum = bScore * (state.weights.budget || 1), wTot = state.weights.budget || 1;
+      for (const c of CRITERIA) { const w = state.weights[c.key] || 1; wSum += ((v.scores && v.scores[c.key]) || 5) * w; wTot += w; }
+      let finalScore = wTot > 0 ? Math.round((wSum / (wTot * 10)) * 100) : 0;
+      if (!capFits) finalScore = Math.max(0, finalScore - 15);
+      return { totalCost, budgetStatus: bStatus, capacityFits: capFits, finalScore, budgetFits: ratio <= 1.0 };
+    }
+    function renderWeights() {
+      const c = document.getElementById('weights-container');
+      c.innerHTML = [{ key: 'budget', label: 'Bütçe Uyumu' }, ...CRITERIA].map(x => `<div><div class="flex justify-between text-xs mb-1"><span class="font-medium text-stone-700">${x.label}</span><span class="font-semibold text-forest">${state.weights[x.key]} / 5</span></div><input type="range" min="1" max="5" step="1" value="${state.weights[x.key]}" data-weight-key="${x.key}" class="weight-slider w-full" /></div>`).join('');
+      c.querySelectorAll('.weight-slider').forEach(s => s.addEventListener('input', e => { state.weights[e.target.dataset.weightKey] = Number(e.target.value); saveState(); renderAll(); }));
+    }
+    function getFilteredSortedVenues() {
+      const q = state.filterSearch.trim().toLowerCase();
+      return state.venues.map(v => ({ venue: v, metrics: calcVenueMetrics(v) })).filter(({ venue, metrics }) => {
+        if (state.filterType !== 'all' && venue.type !== state.filterType) return false;
+        if (state.filterBudgetOnly && (!metrics.budgetFits || !metrics.capacityFits)) return false;
+        if (state.filterShortlistOnly && !venue.shortlisted) return false;
+        if (q && !`${venue.name} ${venue.location} ${venue.type} ${venue.notes}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => state.sortBy === 'cost-asc' ? a.metrics.totalCost - b.metrics.totalCost : state.sortBy === 'cost-desc' ? b.metrics.totalCost - a.metrics.totalCost : state.sortBy === 'capacity' ? b.venue.capMax - a.venue.capMax : b.metrics.finalScore - a.metrics.finalScore);
+    }
+    function renderKPIs() {
+      const comp = state.venues.map(v => ({ venue: v, metrics: calcVenueMetrics(v) }));
+      const sorted = [...comp].sort((a, b) => b.metrics.finalScore - a.metrics.finalScore);
+      document.getElementById('kpi-total-venues').textContent = state.venues.length;
+      document.getElementById('kpi-shortlisted').textContent = `${state.venues.filter(v => v.shortlisted).length} kısa listede`;
+      document.getElementById('kpi-guests').textContent = `${state.guests} kişi`;
+      document.getElementById('kpi-budget').textContent = formatTL(state.budget);
+      document.getElementById('kpi-budget-fit').textContent = `${comp.filter(x => x.metrics.budgetFits).length} mekan bütçe içi`;
+      document.getElementById('kpi-top-venue').textContent = sorted[0] ? sorted[0].venue.name : '—';
+      document.getElementById('kpi-top-score').textContent = sorted[0] ? `Uyum Puanı: %${sorted[0].metrics.finalScore}` : 'Puan: —';
+      document.getElementById('compare-count').textContent = state.compareIds.filter(id => state.venues.some(v => v.id === id)).length;
+      const wb = document.getElementById('winner-banner'), w = state.venues.find(v => v.id === state.winnerId);
+      wb.classList.toggle('hidden', !w); wb.classList.toggle('inline-flex', !!w);
+      if (w) document.getElementById('winner-name').textContent = w.name;
+    }
+    function renderVenues() {
+      const list = getFilteredSortedVenues();
+      document.getElementById('results-count').textContent = list.length;
+      const grid = document.getElementById('venues-grid');
+      if (!list.length) { grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center border border-stone-200"><p class="text-stone-600 font-medium">Seçili filtrelere uyan mekan bulunamadı.</p></div>`; return; }
+      grid.innerHTML = list.map(({ venue, metrics }, idx) => {
+        const b = TYPE_BANNERS[venue.type] || TYPE_BANNERS['Kır Düğünü'];
+        const isComp = state.compareIds.includes(venue.id), isWin = state.winnerId === venue.id;
+        return `<article class="bg-white rounded-2xl border ${isWin ? 'border-gold ring-2 ring-amber-200' : 'border-stone-200/80'} shadow-sm overflow-hidden flex flex-col">
+          <div class="relative h-36 bg-gradient-to-br ${b.grad} flex items-center justify-center">
+            <i data-lucide="${b.icon}" class="w-12 h-12 text-white/40"></i>
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-1 rounded-full bg-white/95 text-stone-800 text-xs font-semibold">${venue.type}</span>
+              ${idx === 0 && state.sortBy === 'score' ? '<span class="px-2.5 py-1 rounded-full bg-forest text-white text-xs font-semibold">En İyi Eşleşme</span>' : ''}
+            </div>
+            <button type="button" data-action="shortlist" data-id="${venue.id}" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 flex items-center justify-center"><i data-lucide="star" class="w-4 h-4 ${venue.shortlisted ? 'fill-amber-400 text-amber-500' : 'text-stone-400'}"></i></button>
+            <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-stone-900/85 text-white text-xs font-bold">%${metrics.finalScore} Uyum</div>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div><h3 class="font-bold text-stone-900 text-base">${venue.name}</h3><p class="text-xs text-stone-500 mt-0.5">${venue.location}</p></div>
+                <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold shrink-0 ${metrics.budgetStatus.cls}">${metrics.budgetStatus.label}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 mt-3 p-2.5 rounded-xl bg-stone-50 text-xs">
+                <div><span class="text-stone-500 block">Tahmini Toplam</span><span class="font-bold text-stone-900 text-sm">${formatTL(metrics.totalCost)}</span></div>
+                <div><span class="text-stone-500 block">Kapasite</span><span class="font-semibold ${metrics.capacityFits ? 'text-stone-900' : 'text-red-600'}">${venue.capMin}–${venue.capMax} kişi</span></div>
+                <div><span class="text-stone-500 block">Yağmur B Planı</span><span class="font-medium text-stone-800">${venue.rainPlan}</span></div>
+                <div><span class="text-stone-500 block">Müzik Bitişi</span><span class="font-medium text-stone-800">${venue.curfew}</span></div>
+              </div>
+              ${venue.notes ? `<p class="text-xs text-stone-600 mt-2.5">${venue.notes}</p>` : ''}
+            </div>
+            <div class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="compare" data-id="${venue.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border ${isComp ? 'bg-forest text-white border-forest' : 'bg-white text-stone-700 border-stone-300'}">${isComp ? 'Karşılaştırmada' : '+ Karşılaştır'}</button>
+                <button type="button" data-action="choose" data-id="${venue.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-amber-300 bg-amber-50 text-amber-900">${isWin ? 'Seçildi' : 'Bunu Seç'}</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-action="edit" data-id="${venue.id}" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button type="button" data-action="delete" data-id="${venue.id}" class="p-1.5 rounded-lg text-stone-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>
+        </article>`;
+      }).join('');
+      grid.querySelectorAll('button[data-action]').forEach(btn => btn.addEventListener('click', () => handleCardAction(btn.dataset.action, btn.dataset.id)));
+    }
+    function handleCardAction(action, id) {
+      const v = state.venues.find(x => x.id === id); if (!v) return;
+      if (action === 'shortlist') { v.shortlisted = !v.shortlisted; saveState(); renderAll(); }
+      else if (action === 'compare') {
+        if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter(x => x !== id);
+        else if (state.compareIds.length >= 3) { showToast('En fazla 3 mekan karşılaştırabilirsiniz.', 'error'); return; }
+        else state.compareIds.push(id);
+        saveState(); renderAll();
+      } else if (action === 'choose') {
+        state.winnerId = state.winnerId === id ? null : id; saveState(); renderAll();
+        if (state.winnerId && typeof confetti === 'function') { confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } }); showToast(`${v.name} seçildi!`, 'success'); }
+      } else if (action === 'edit') openVenueModal(v);
+      else if (action === 'delete') openConfirmModal('Mekanı Sil', `"${v.name}" silinsin mi?`, () => { state.venues = state.venues.filter(x => x.id !== id); state.compareIds = state.compareIds.filter(x => x !== id); if (state.winnerId === id) state.winnerId = null; saveState(); renderAll(); showToast('Mekan silindi.'); });
+    }
+    function renderCompare() {
+      let sel = state.venues.filter(v => state.compareIds.includes(v.id));
+      if (!sel.length) sel = getFilteredSortedVenues().slice(0, 3).map(x => x.venue);
+      document.getElementById('chart-guests-label').textContent = state.guests;
+      const empty = document.getElementById('compare-empty'), cw = document.getElementById('compare-charts-wrapper'), tbl = document.getElementById('compare-table');
+      if (sel.length < 2) { empty.classList.remove('hidden'); cw.classList.add('hidden'); tbl.innerHTML = ''; return; }
+      empty.classList.add('hidden'); cw.classList.remove('hidden');
+      const pal = [{ bg: 'rgba(36,62,50,0.2)', border: '#243E32' }, { bg: 'rgba(182,141,64,0.2)', border: '#B68D40' }, { bg: 'rgba(79,111,94,0.2)', border: '#4F6F5E' }];
+      if (radarChartInstance) radarChartInstance.destroy();
+      radarChartInstance = new Chart(document.getElementById('radar-chart'), { type: 'radar', data: { labels: CRITERIA.map(c => c.label), datasets: sel.map((v, i) => ({ label: v.name, data: CRITERIA.map(c => v.scores[c.key] || 5), backgroundColor: pal[i % 3].bg, borderColor: pal[i % 3].border, borderWidth: 2 })) }, options: { responsive: true, maintainAspectRatio: false, scales: { r: { min: 0, max: 10, ticks: { stepSize: 2 } } } } });
+      if (costChartInstance) costChartInstance.destroy();
+      costChartInstance = new Chart(document.getElementById('cost-chart'), { type: 'bar', data: { labels: sel.map(v => v.name), datasets: [{ label: 'Menü', data: sel.map(v => v.perPerson * state.guests), backgroundColor: '#243E32' }, { label: 'Kira', data: sel.map(v => v.fixedFee), backgroundColor: '#4F6F5E' }, { label: 'Ekstralar', data: sel.map(v => v.extras), backgroundColor: '#B68D40' }] }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } } });
+      const comp = sel.map(v => ({ v, m: calcVenueMetrics(v) }));
+      const rows = [{ l: 'Konsept', f: x => x.v.type }, { l: 'Uyum Puanı', f: x => `<strong>%${x.m.finalScore}</strong>` }, { l: 'Kapasite', f: x => `${x.v.capMin}–${x.v.capMax}` }, { l: 'Tahmini Toplam', f: x => `<strong>${formatTL(x.m.totalCost)}</strong>` }, { l: 'Yağmur B Planı', f: x => x.v.rainPlan }, { l: 'Müzik Bitişi', f: x => x.v.curfew }, ...CRITERIA.map(c => ({ l: c.label, f: x => `${x.v.scores[c.key] || 5}/10` }))];
+      tbl.innerHTML = `<thead><tr class="border-b bg-stone-50"><th class="p-3">Özellik</th>${comp.map(x => `<th class="p-3">${x.v.name}</th>`).join('')}</tr></thead><tbody class="divide-y">${rows.map(r => `<tr><td class="p-3 font-medium text-stone-600">${r.l}</td>${comp.map(x => `<td class="p-3">${r.f(x)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    }
+    function renderChecklist() {
+      const c = document.getElementById('checklist-items'), tot = state.checklist.length, done = state.checklist.filter(x => x.done).length;
+      document.getElementById('checklist-progress-text').textContent = `${done} / ${tot} tamamlandı`;
+      document.getElementById('checklist-progress-bar').style.width = `${tot ? Math.round((done / tot) * 100) : 0}%`;
+      c.innerHTML = state.checklist.map(i => `<div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${i.done ? 'bg-stone-50' : 'bg-white'}"><label class="flex items-start gap-3 cursor-pointer flex-1"><input type="checkbox" data-check-id="${i.id}" ${i.done ? 'checked' : ''} class="mt-0.5 rounded" /><div><span class="text-sm ${i.done ? 'line-through text-stone-400' : 'text-stone-800 font-medium'}">${i.text}</span><span class="block text-[11px] text-stone-400">${i.cat}</span></div></label><button type="button" data-del-check="${i.id}" class="p-1.5 text-stone-400 hover:text-red-600"><i data-lucide="x" class="w-4 h-4"></i></button></div>`).join('');
+      c.querySelectorAll('input[data-check-id]').forEach(cb => cb.addEventListener('change', e => { const x = state.checklist.find(i => i.id === e.target.dataset.checkId); if (x) { x.done = e.target.checked; saveState(); renderChecklist(); } }));
+      c.querySelectorAll('button[data-del-check]').forEach(b => b.addEventListener('click', e => { state.checklist = state.checklist.filter(i => i.id !== e.currentTarget.dataset.delCheck); saveState(); renderChecklist(); lucide.createIcons(); }));
+    }
+    function switchTab(t) {
+      state.activeTab = t; saveState();
+      document.querySelectorAll('.tab-btn').forEach(b => { b.classList.toggle('tab-active', b.dataset.tab === t); b.classList.toggle('text-stone-600', b.dataset.tab !== t); });
+      document.getElementById('view-venues').classList.toggle('hidden', t !== 'venues');
+      document.getElementById('view-compare').classList.toggle('hidden', t !== 'compare');
+      document.getElementById('view-checklist').classList.toggle('hidden', t !== 'checklist');
+      if (t === 'compare') renderCompare(); if (t === 'checklist') renderChecklist(); lucide.createIcons();
+    }
+    function openVenueModal(v = null) {
+      document.getElementById('modal-venue-title').textContent = v ? 'Mekanı Düzenle' : 'Yeni Mekan Ekle';
+      document.getElementById('field-id').value = v ? v.id : ''; document.getElementById('field-name').value = v ? v.name : ''; document.getElementById('field-location').value = v ? v.location : '';
+      document.getElementById('field-type').value = v ? v.type : 'Kır Düğünü'; document.getElementById('field-rain').value = v ? v.rainPlan : 'Kapalı Salon Mevcut';
+      document.getElementById('field-cap-min').value = v ? v.capMin : 80; document.getElementById('field-cap-max').value = v ? v.capMax : 350;
+      document.getElementById('field-per-person').value = v ? v.perPerson : 1600; document.getElementById('field-fixed-fee').value = v ? v.fixedFee : 50000;
+      document.getElementById('field-extras').value = v ? v.extras : 40000; document.getElementById('field-curfew').value = v ? v.curfew : '00:00';
+      document.getElementById('field-notes').value = v ? v.notes : '';
+      const sg = document.getElementById('modal-scores-grid');
+      sg.innerHTML = CRITERIA.map(c => { const val = v && v.scores ? (v.scores[c.key] || 7) : 7; return `<div><div class="flex justify-between text-xs mb-1"><label>${c.label}</label><span id="score-val-${c.key}" class="font-semibold text-forest">${val}</span></div><input type="range" min="1" max="10" value="${val}" data-score-key="${c.key}" class="modal-score-slider w-full" /></div>`; }).join('');
+      sg.querySelectorAll('.modal-score-slider').forEach(s => s.addEventListener('input', e => { document.getElementById(`score-val-${e.target.dataset.scoreKey}`).textContent = e.target.value; }));
+      document.getElementById('modal-venue').classList.remove('hidden'); document.getElementById('modal-venue').classList.add('flex');
+    }
+    function closeVenueModal() { document.getElementById('modal-venue').classList.add('hidden'); document.getElementById('modal-venue').classList.remove('flex'); }
+    function openConfirmModal(title, msg, onOk) { document.getElementById('confirm-title').textContent = title; document.getElementById('confirm-message').textContent = msg; pendingConfirmAction = onOk; document.getElementById('modal-confirm').classList.remove('hidden'); document.getElementById('modal-confirm').classList.add('flex'); }
+    function closeConfirmModal() { pendingConfirmAction = null; document.getElementById('modal-confirm').classList.add('hidden'); document.getElementById('modal-confirm').classList.remove('flex'); }
+    function renderAll() {
+      document.getElementById('input-guests').value = state.guests; document.getElementById('label-guests').textContent = `${state.guests} kişi`;
+      document.getElementById('input-budget').value = state.budget; document.getElementById('label-budget').textContent = formatTL(state.budget);
+      document.getElementById('filter-type').value = state.filterType; document.getElementById('filter-search').value = state.filterSearch;
+      document.getElementById('filter-budget-only').checked = state.filterBudgetOnly; document.getElementById('filter-shortlist-only').checked = state.filterShortlistOnly;
+      document.getElementById('sort-by').value = state.sortBy;
+      renderKPIs(); renderVenues(); if (state.activeTab === 'compare') renderCompare(); if (state.activeTab === 'checklist') renderChecklist(); lucide.createIcons();
+    }
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('input-guests').addEventListener('input', e => { state.guests = Number(e.target.value); saveState(); renderAll(); });
+    document.getElementById('input-budget').addEventListener('input', e => { state.budget = Number(e.target.value); saveState(); renderAll(); });
+    document.getElementById('filter-type').addEventListener('change', e => { state.filterType = e.target.value; saveState(); renderAll(); });
+    document.getElementById('filter-search').addEventListener('input', e => { state.filterSearch = e.target.value; renderAll(); });
+    document.getElementById('filter-budget-only').addEventListener('change', e => { state.filterBudgetOnly = e.target.checked; saveState(); renderAll(); });
+    document.getElementById('filter-shortlist-only').addEventListener('change', e => { state.filterShortlistOnly = e.target.checked; saveState(); renderAll(); });
+    document.getElementById('sort-by').addEventListener('change', e => { state.sortBy = e.target.value; saveState(); renderAll(); });
+    document.getElementById('btn-clear-compare').addEventListener('click', () => { state.compareIds = []; saveState(); renderAll(); });
+    document.getElementById('btn-add-venue').addEventListener('click', () => openVenueModal(null));
+    document.getElementById('btn-close-modal').addEventListener('click', closeVenueModal);
+    document.getElementById('btn-cancel-modal').addEventListener('click', closeVenueModal);
+    document.getElementById('form-venue').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('field-id').value, capMin = Number(document.getElementById('field-cap-min').value), capMax = Number(document.getElementById('field-cap-max').value);
+      if (capMin > capMax) { showToast('Minimum kapasite maksimumdan büyük olamaz.', 'error'); return; }
+      const scores = {}; document.querySelectorAll('.modal-score-slider').forEach(s => scores[s.dataset.scoreKey] = Number(s.value));
+      const payload = { id: id || 'v_' + Date.now(), name: document.getElementById('field-name').value.trim(), location: document.getElementById('field-location').value.trim(), type: document.getElementById('field-type').value, rainPlan: document.getElementById('field-rain').value, capMin, capMax, perPerson: Number(document.getElementById('field-per-person').value), fixedFee: Number(document.getElementById('field-fixed-fee').value), extras: Number(document.getElementById('field-extras').value), curfew: document.getElementById('field-curfew').value.trim(), notes: document.getElementById('field-notes').value.trim(), shortlisted: false, scores };
+      if (id) { const ex = state.venues.find(v => v.id === id); if (ex) { payload.shortlisted = ex.shortlisted; Object.assign(ex, payload); } showToast('Mekan güncellendi.', 'success'); }
+      else { state.venues.push(payload); showToast('Yeni mekan eklendi.', 'success'); }
+      saveState(); closeVenueModal(); renderAll();
+    });
+    document.getElementById('form-add-checklist').addEventListener('submit', e => {
+      e.preventDefault(); const inp = document.getElementById('input-checklist-item'), t = inp.value.trim(); if (!t) return;
+      state.checklist.push({ id: 'c_' + Date.now(), cat: document.getElementById('input-checklist-cat').value, text: t, done: false });
+      inp.value = ''; saveState(); renderChecklist(); lucide.createIcons();
+    });
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'dugun-mekani-secici.json'; a.click();
+    });
+    document.getElementById('input-import').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = ev => { try { const p = JSON.parse(ev.target.result); if (!p || !Array.isArray(p.venues)) throw new Error(); state = { ...DEFAULT_STATE, ...p }; saveState(); renderWeights(); renderAll(); showToast('İçe aktarıldı.', 'success'); } catch { showToast('Geçersiz JSON.', 'error'); } };
+      r.readAsText(f); e.target.value = '';
+    });
+    document.getElementById('btn-reset-demo').addEventListener('click', () => openConfirmModal('Örnek Verilere Dön', 'Mevcut veriler silinip başlangıç verilerine dönülsün mü?', () => { state = JSON.parse(JSON.stringify(DEFAULT_STATE)); saveState(); renderWeights(); renderAll(); }));
+    document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+    document.getElementById('btn-confirm-ok').addEventListener('click', () => { if (pendingConfirmAction) pendingConfirmAction(); closeConfirmModal(); });
+    renderWeights(); switchTab(state.activeTab || 'venues'); renderAll();
+  </script>
+</body>
+</html>
