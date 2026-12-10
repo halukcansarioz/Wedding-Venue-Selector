@@ -1,0 +1,8 @@
+body { font-family: 'Inter', system-ui, sans-serif; background-color: #FAF7F2; color: #1F2937; }
+input[type="range"] { accent-color: #243E32; }
+.tab-active { background-color: #243E32; color: #FFFFFF; }
+@media print {
+  header button, header label, nav, aside, .no-print { display: none !important; }
+  body { background: #FFFFFF; }
+  main { max-width: 100%; padding: 0; }
+}
