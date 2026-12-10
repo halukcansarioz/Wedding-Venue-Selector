@@ -75,6 +75,7 @@
         <nav class="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl" aria-label="Sekmeler">
           <button type="button" data-tab="venues" class="tab-btn tab-active px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Mekanlar &amp; Sıralama</button>
           <button type="button" data-tab="compare" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-stone-600 hover:text-stone-900 transition">Karşılaştırma (<span id="compare-count">0</span>)</button>
+          <button type="button" data-tab="budget" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-stone-600 hover:text-stone-900 transition">Bütçe &amp; Ödeme Planı</button>
           <button type="button" data-tab="checklist" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-stone-600 hover:text-stone-900 transition">Gezi Kontrol Listesi</button>
         </nav>
 
@@ -140,6 +141,14 @@
             <div class="flex justify-between text-[11px] text-stone-400 mt-0.5">
               <span>150B ₺</span><span>750B ₺</span><span>1.5M ₺</span>
             </div>
+          </div>
+
+          <div class="pt-2 border-t border-stone-100">
+            <div class="flex justify-between text-xs font-medium text-stone-600 mb-1">
+              <label for="input-wedding-date">Hedef Düğün Tarihi</label>
+              <span id="label-countdown" class="font-semibold text-forest"></span>
+            </div>
+            <input id="input-wedding-date" type="date" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 pt-2 border-t border-stone-100">
@@ -239,6 +248,79 @@
         </div>
 
         <div class="overflow-x-auto"><table id="compare-table" class="w-full text-sm text-left border-collapse"></table></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: BUDGET & PAYMENT PLAN -->
+    <div id="view-budget" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-stone-900">Bütçe, Ödeme Takvimi &amp; Hassasiyet Analizi</h2>
+            <p class="text-xs sm:text-sm text-stone-500">Seçtiğiniz mekanın kapora, ara ödeme ve davetli sayısına göre maliyet değişimini inceleyin.</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <label for="budget-venue-select" class="block text-[11px] font-medium text-stone-500 mb-1">İncelenen Mekan</label>
+            <select id="budget-venue-select" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-forest"></select>
+          </div>
+        </div>
+
+        <div id="budget-empty" class="hidden py-8 text-center text-stone-500 text-sm">Analiz için önce en az 1 mekan ekleyin.</div>
+
+        <div id="budget-content" class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl border border-stone-200 bg-stone-50">
+              <div class="text-xs font-medium text-stone-500">1. Kapora (Sözleşme Anında)</div>
+              <div id="pay-deposit-amount" class="text-xl font-bold text-forest mt-1">0 ₺</div>
+              <div id="pay-deposit-pct" class="text-xs text-stone-500 mt-1">%30 peşinat</div>
+            </div>
+            <div class="p-4 rounded-xl border border-stone-200 bg-stone-50">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-stone-500">2. Ara Ödeme (Düğün Öncesi)</span>
+                <span id="pay-mid-pct-label" class="text-xs font-semibold text-forest">%30</span>
+              </div>
+              <div id="pay-mid-amount" class="text-xl font-bold text-stone-900 mt-1">0 ₺</div>
+              <input id="input-mid-pct" type="range" min="0" max="60" step="5" value="30" class="w-full mt-2" />
+            </div>
+            <div class="p-4 rounded-xl border border-stone-200 bg-stone-50">
+              <div class="text-xs font-medium text-stone-500">3. Kalan Bakiye (Düğün Haftası)</div>
+              <div id="pay-final-amount" class="text-xl font-bold text-gold mt-1">0 ₺</div>
+              <div id="pay-final-pct" class="text-xs text-stone-500 mt-1">%40 kalan</div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/60 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-stone-900">Net Cep Maliyeti Simülatörü (Tahmini Takı / Destek)</h3>
+                <p class="text-xs text-stone-600">Davetli başına ortalama takı veya hediye desteğini ayarlayarak net bütçe ihtiyacınızı görün.</p>
+              </div>
+              <span id="label-gift-per-guest" class="text-sm font-bold text-forest">0 ₺ / kişi</span>
+            </div>
+            <input id="input-gift-per-guest" type="range" min="0" max="4000" step="100" value="0" class="w-full" />
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+              <div class="bg-white rounded-lg p-3 border border-amber-100">
+                <span class="text-stone-500 block">Brüt Gerçek Maliyet</span>
+                <strong id="sim-gross-cost" class="text-sm text-stone-900">0 ₺</strong>
+              </div>
+              <div class="bg-white rounded-lg p-3 border border-amber-100">
+                <span class="text-stone-500 block">Tahmini Toplam Destek</span>
+                <strong id="sim-gift-total" class="text-sm text-emerald-700">0 ₺</strong>
+              </div>
+              <div class="bg-white rounded-lg p-3 border border-amber-100">
+                <span class="text-stone-500 block">Net Cep Maliyeti</span>
+                <strong id="sim-net-cost" class="text-sm text-forest">0 ₺</strong>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-sm font-semibold text-stone-800 mb-2">Davetli Sayısı Hassasiyet Tablosu (KDV &amp; Servis Dahil)</h3>
+            <div class="overflow-x-auto">
+              <table id="sensitivity-table" class="w-full text-sm text-left border-collapse"></table>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -436,6 +518,10 @@
     const DEFAULT_STATE = {
       guests: 200,
       budget: 450000,
+      weddingDate: '',
+      budgetVenueId: null,
+      midPayPct: 30,
+      giftPerGuest: 0,
       activeTab: 'venues',
       filterType: 'all',
       filterStatus: 'all',
@@ -677,7 +763,9 @@
                   </div>
                   <div class="flex flex-col items-end gap-1 shrink-0">
                     <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${metrics.budgetStatus.cls}">${metrics.budgetStatus.label}</span>
-                    <span class="px-2 py-0.5 rounded-md border text-[10px] font-medium ${stCls}">${st}</span>
+                    <select data-action="quick-status" data-id="${venue.id}" class="no-print px-1.5 py-0.5 rounded-md border text-[10px] font-medium cursor-pointer ${stCls}">
+                      ${['Görüşülecek', 'Gezildi', 'Teklif Alındı', 'Opsiyonlu', 'Elendi'].map((opt) => `<option value="${opt}" ${st === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                    </select>
                   </div>
                 </div>
 
@@ -702,7 +790,8 @@
                   </div>
                 </div>
 
-                ${venue.notes ? `<p class="text-xs text-stone-600 mt-2.5 line-clamp-2">${venue.notes}</p>` : ''}
+                ${venue.visitDate ? `<p class="text-[11px] text-forest font-medium mt-2 flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i>Randevu / Opsiyon: ${venue.visitDate}</p>` : ''}
+                ${venue.notes ? `<p class="text-xs text-stone-600 mt-2 line-clamp-2">${venue.notes}</p>` : ''}
               </div>
 
               <div class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 no-print">
@@ -715,6 +804,7 @@
                   </button>
                 </div>
                 <div class="flex items-center gap-1">
+                  <button type="button" data-action="duplicate" data-id="${venue.id}" class="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100" title="Paketi Çoğalt"><i data-lucide="copy-plus" class="w-4 h-4"></i></button>
                   <button type="button" data-action="edit" data-id="${venue.id}" class="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100" title="Düzenle"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                   <button type="button" data-action="delete" data-id="${venue.id}" class="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50" title="Sil"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                 </div>
@@ -726,6 +816,17 @@
 
       grid.querySelectorAll('button[data-action]').forEach((btn) => {
         btn.addEventListener('click', () => handleCardAction(btn.dataset.action, btn.dataset.id));
+      });
+      grid.querySelectorAll('select[data-action="quick-status"]').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          const v = state.venues.find((x) => x.id === e.target.dataset.id);
+          if (v) {
+            v.status = e.target.value;
+            saveState();
+            renderAll();
+            showToast(`${v.name} durumu "${v.status}" olarak güncellendi.`);
+          }
+        });
       });
     }
 
@@ -754,6 +855,15 @@
           showToast(`${venue.name} düğün mekanınız olarak işaretlendi!`, 'success');
           if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
         }
+      } else if (action === 'duplicate') {
+        const copy = JSON.parse(JSON.stringify(venue));
+        copy.id = 'v_' + Date.now();
+        copy.name = `${venue.name} (Paket 2)`;
+        copy.shortlisted = false;
+        state.venues.push(copy);
+        saveState();
+        renderAll();
+        showToast(`"${copy.name}" oluşturuldu.`, 'success');
       } else if (action === 'edit') {
         openVenueModal(venue);
       } else if (action === 'delete') {
@@ -891,6 +1001,92 @@
       });
     }
 
+    function renderBudgetPlan() {
+      const sel = document.getElementById('budget-venue-select');
+      const emptyEl = document.getElementById('budget-empty');
+      const contentEl = document.getElementById('budget-content');
+
+      if (!state.venues.length) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        sel.innerHTML = '';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      contentEl.classList.remove('hidden');
+
+      const sorted = getFilteredSortedVenues();
+      const fallbackId = state.winnerId || (sorted[0] ? sorted[0].venue.id : state.venues[0].id);
+      if (!state.budgetVenueId || !state.venues.some((v) => v.id === state.budgetVenueId)) {
+        state.budgetVenueId = fallbackId;
+      }
+
+      sel.innerHTML = state.venues.map((v) => `<option value="${v.id}" ${v.id === state.budgetVenueId ? 'selected' : ''}>${v.name}</option>`).join('');
+      const venue = state.venues.find((v) => v.id === state.budgetVenueId) || state.venues[0];
+      const m = calcVenueMetrics(venue);
+
+      const depPct = venue.depositPct ?? 30;
+      let midPct = state.midPayPct ?? 30;
+      if (depPct + midPct > 100) midPct = Math.max(0, 100 - depPct);
+      const finalPct = Math.max(0, 100 - depPct - midPct);
+
+      const depAmt = (m.totalCost * depPct) / 100;
+      const midAmt = (m.totalCost * midPct) / 100;
+      const finalAmt = Math.max(0, m.totalCost - depAmt - midAmt);
+
+      document.getElementById('pay-deposit-amount').textContent = formatTL(depAmt);
+      document.getElementById('pay-deposit-pct').textContent = `%${depPct} peşinat`;
+      document.getElementById('input-mid-pct').value = midPct;
+      document.getElementById('pay-mid-pct-label').textContent = `%${midPct}`;
+      document.getElementById('pay-mid-amount').textContent = formatTL(midAmt);
+      document.getElementById('pay-final-amount').textContent = formatTL(finalAmt);
+      document.getElementById('pay-final-pct').textContent = `%${finalPct} kalan`;
+
+      const gift = state.giftPerGuest ?? 0;
+      const giftTotal = gift * state.guests;
+      const netCost = Math.max(0, m.totalCost - giftTotal);
+      document.getElementById('input-gift-per-guest').value = gift;
+      document.getElementById('label-gift-per-guest').textContent = `${formatTL(gift)} / kişi`;
+      document.getElementById('sim-gross-cost').textContent = formatTL(m.totalCost);
+      document.getElementById('sim-gift-total').textContent = `-${formatTL(giftTotal)}`;
+      document.getElementById('sim-net-cost').textContent = formatTL(netCost);
+
+      const guestSteps = Array.from(new Set([100, 150, 200, 250, 300, 400, state.guests])).sort((a, b) => a - b);
+      const tbl = document.getElementById('sensitivity-table');
+      tbl.innerHTML = `
+        <thead>
+          <tr class="border-b border-stone-200 bg-stone-50">
+            <th class="p-2.5 font-semibold text-stone-700">Davetli</th>
+            <th class="p-2.5 font-semibold text-stone-700">Gerçek Toplam</th>
+            <th class="p-2.5 font-semibold text-stone-700">Kişi Başı</th>
+            <th class="p-2.5 font-semibold text-stone-700">Bütçe Farkı</th>
+            <th class="p-2.5 font-semibold text-stone-700">Kapasite</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-stone-100">
+          ${guestSteps.map((g) => {
+            const sub = venue.perPerson * g + venue.fixedFee + venue.extras;
+            const srv = (sub * (venue.serviceRate || 0)) / 100;
+            const vat = venue.vatIncluded ? 0 : (sub + srv) * 0.20;
+            const tot = sub + srv + vat;
+            const diff = state.budget - tot;
+            const capOk = g >= venue.capMin && g <= venue.capMax;
+            const isCur = g === state.guests;
+            return `
+              <tr class="${isCur ? 'bg-emerald-50/70 font-semibold' : 'hover:bg-stone-50'}">
+                <td class="p-2.5">${g} kişi ${isCur ? '(Mevcut)' : ''}</td>
+                <td class="p-2.5">${formatTL(tot)}</td>
+                <td class="p-2.5">${formatTL(tot / g)}</td>
+                <td class="p-2.5 ${diff >= 0 ? 'text-emerald-700' : 'text-red-600'}">${diff >= 0 ? '+' : ''}${formatTL(diff)}</td>
+                <td class="p-2.5 ${capOk ? 'text-stone-700' : 'text-red-600'}">${capOk ? 'Uygun' : 'Dışı'}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      `;
+    }
+
     function switchTab(tabName) {
       state.activeTab = tabName;
       saveState();
@@ -900,8 +1096,10 @@
       });
       document.getElementById('view-venues').classList.toggle('hidden', tabName !== 'venues');
       document.getElementById('view-compare').classList.toggle('hidden', tabName !== 'compare');
+      document.getElementById('view-budget').classList.toggle('hidden', tabName !== 'budget');
       document.getElementById('view-checklist').classList.toggle('hidden', tabName !== 'checklist');
       if (tabName === 'compare') renderCompare();
+      if (tabName === 'budget') renderBudgetPlan();
       if (tabName === 'checklist') renderChecklist();
       lucide.createIcons();
     }
@@ -987,6 +1185,17 @@
       document.getElementById('label-guests').textContent = `${state.guests} kişi`;
       document.getElementById('input-budget').value = state.budget;
       document.getElementById('label-budget').textContent = formatTL(state.budget);
+      const wdInput = document.getElementById('input-wedding-date');
+      const wdLabel = document.getElementById('label-countdown');
+      if (wdInput) {
+        wdInput.value = state.weddingDate || '';
+        if (state.weddingDate) {
+          const diffDays = Math.ceil((new Date(state.weddingDate) - new Date()) / 86400000);
+          wdLabel.textContent = diffDays > 0 ? `${diffDays} gün kaldı` : diffDays === 0 ? 'Bugün!' : 'Tarih geçti';
+        } else {
+          wdLabel.textContent = '';
+        }
+      }
       document.getElementById('filter-type').value = state.filterType;
       document.getElementById('filter-status').value = state.filterStatus || 'all';
       document.getElementById('filter-search').value = state.filterSearch;
@@ -997,6 +1206,7 @@
       renderKPIs();
       renderVenues();
       if (state.activeTab === 'compare') renderCompare();
+      if (state.activeTab === 'budget') renderBudgetPlan();
       if (state.activeTab === 'checklist') renderChecklist();
       lucide.createIcons();
     }
@@ -1004,6 +1214,10 @@
     document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     document.getElementById('input-guests').addEventListener('input', (e) => { state.guests = Number(e.target.value); saveState(); renderAll(); });
     document.getElementById('input-budget').addEventListener('input', (e) => { state.budget = Number(e.target.value); saveState(); renderAll(); });
+    document.getElementById('input-wedding-date').addEventListener('change', (e) => { state.weddingDate = e.target.value; saveState(); renderAll(); });
+    document.getElementById('budget-venue-select').addEventListener('change', (e) => { state.budgetVenueId = e.target.value; saveState(); renderBudgetPlan(); });
+    document.getElementById('input-mid-pct').addEventListener('input', (e) => { state.midPayPct = Number(e.target.value); saveState(); renderBudgetPlan(); });
+    document.getElementById('input-gift-per-guest').addEventListener('input', (e) => { state.giftPerGuest = Number(e.target.value); saveState(); renderBudgetPlan(); });
     document.getElementById('filter-type').addEventListener('change', (e) => { state.filterType = e.target.value; saveState(); renderAll(); });
     document.getElementById('filter-status').addEventListener('change', (e) => { state.filterStatus = e.target.value; saveState(); renderAll(); });
     document.getElementById('filter-search').addEventListener('input', (e) => { state.filterSearch = e.target.value; renderAll(); });
