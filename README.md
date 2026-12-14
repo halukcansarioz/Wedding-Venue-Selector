@@ -1,4 +1,4 @@
-# 💒 Düğün Mekanı Seçici (Wedding Venue Selector)
+# 💒 Wedding Venue Selector
 
 *(Interactive Wedding Venue Scoring, Cost Analysis & Comparison Web Application)*
 
@@ -13,13 +13,14 @@ An interactive, client-side web application designed to help couples score, comp
 - [Technologies Used](#technologies-used)
 - [Installation & Usage](#installation--usage)
 - [Project Structure](#project-structure)
+- [License](#license)
 - [Contact](#contact)
 
 ---
 
 ## About the Project
 
-Choosing a wedding venue involves balancing many factors beyond the base price per guest—such as +20% VAT, service fees, extra charges, deposit ratios, capacity, and qualitative criteria like atmosphere or rain backup plans. **Düğün Mekanı Seçici** brings all of these variables into a single interactive dashboard so you can evaluate venues objectively and compare top contenders side by side.
+Choosing a wedding venue involves balancing many factors beyond the base price per guest—such as +20% VAT, service fees, extra charges, deposit ratios, capacity, and qualitative criteria like atmosphere or rain backup plans. **Wedding Venue Selector** brings all of these variables into a single interactive dashboard so you can evaluate venues objectively and compare top contenders side by side.
 
 - **Developer:** Haluk Can SARIÖZ
 - **Deployment:** Hosted via GitHub Pages (`main` branch, `/ (root)`)
@@ -31,7 +32,7 @@ Choosing a wedding venue involves balancing many factors beyond the base price p
 - **Weighted Compatibility Score (1–5):** Dynamically adjust personal priority weights for budget fit, atmosphere, catering, location, rain backup plan, sound flexibility, and service quality.
 - **True Cost & VAT/Service Calculation:** Calculate the real total cost and true per-guest cost by factoring in per-person menu pricing, fixed venue rental, extras, +20% VAT, and service fees.
 - **Side-by-Side Comparison & Charts:** Compare up to 3 venues simultaneously with a radar score chart and a stacked cost breakdown chart.
-- **Interview Pipeline & Tour Checklist:** Track venue statuses (`Görüşülecek`, `Gezildi`, `Teklif Alındı`, `Opsiyonlu`, `Elendi`) alongside an interactive venue tour checklist.
+- **Interview Pipeline & Tour Checklist:** Track venue statuses (To Contact, Visited, Quote Received, Optioned, Eliminated) alongside an interactive venue tour checklist.
 - **Data Persistence & Sharing:** Automatic browser storage (`localStorage`), JSON export/import, WhatsApp/message summary copy, and print/PDF support.
 
 ---
@@ -49,30 +50,37 @@ Choosing a wedding venue involves balancing many factors beyond the base price p
 
 ### Run Locally
 
-1. Clone the repository (`halukcansarioz/dugun-mekani-secici`) to your local machine.
+1. Clone the repository (`halukcansarioz/Wedding-Venue-Selector`) to your local machine.
 2. Open `index.html` directly in your browser or serve it with a local static server.
 
 ### Deploy with GitHub Pages
 
 1. Upload or push the files to the root of the `main` branch.
-2. Go to **Settings → Pages** and select **Deploy from a branch** → `main` → `/ (root)`.
+2. Go to **Settings → Pages** and select **Deploy from a branch → `main` → `/ (root)`**.
 
 ---
 
 ## Project Structure
 
 ```text
-dugun-mekani-secici/
+Wedding-Venue-Selector/
 ├── assets/          # Static media and icon assets
 ├── css/             # Stylesheets
 ├── js/              # Application logic, scoring, charts, and storage
 ├── index.html       # Main application entry point
+├── LICENSE          # MIT License
 └── README.md        # Project documentation
 ```
 
 ---
 
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+---
+
 ## Contact
 
-- **GitHub:** `@halukcansarioz`
-- **Portfolio:** `halukcansarioz.github.io`
+- **GitHub:** [@halukcansarioz](https://github.com/halukcansarioz)
+- **Portfolio:** [halukcansarioz.github.io](https://halukcansarioz.github.io)
